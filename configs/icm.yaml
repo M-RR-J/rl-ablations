@@ -1,0 +1,34 @@
+# Curiosity-driven exploration on Super Mario Bros — ICM (Pathak et al. 2017).
+#
+# Same machinery as PPO (synchronous vectorized envs -> batched actor-critic -> clipped update),
+# but the reward the policy learns from is *pure curiosity*: the Intrinsic Curiosity Module's
+# forward-model prediction error in a learned feature space, EMA-normalized. By default the game
+# reward is OFF (ICMConfig.extrinsic_reward_scale = 0) — the paper's headline: Mario learns to run
+# right driven only by curiosity. ep_return / ep_max_x in the logs still report the *raw* game
+# distance (for our eyes only; the policy doesn't learn from it). Curiosity knobs (η, β, EMA decay,
+# and extrinsic_reward_scale for a curiosity-as-bonus run) live in src/models/icm/config.py.
+#
+#   mario --config configs/icm.yaml                    # train (pure curiosity)
+#   mario --config configs/icm.yaml --mode evaluate --render   # watch it (plain PPO policy)
+#
+# Note: the ICM is training-only — evaluation and checkpoints use the PPO policy alone. Set
+# ICMConfig.extrinsic_reward_scale > 0 to layer curiosity on top of the game reward instead.
+
+mode: train
+agent: icm
+n_episodes: 10     # unused in train mode (kept for the shared Config shape)
+
+# --- parallel collection ---
+n_actors: 8            # number of parallel (vectorized) envs
+total_steps: 15000000  # TOTAL env-steps (~60M frames at frame-skip 4)
+
+# --- checkpoints ---
+checkpoint_every: 500000        # back up weights every N env-steps
+checkpoint_dir: checkpoints/icm   # gitignored; latest.pt holds the freshest PPO-policy weights
+
+seed: 0
+revoke: []             # full preprocessing -> the agent sees (4, 84, 84)
+
+# Unused by ICM/PPO (kept for the shared Config shape):
+buffer_capacity: 50000
+sync_every: 1000

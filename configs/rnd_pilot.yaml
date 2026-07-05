@@ -1,0 +1,34 @@
+# PILOT (A/B baseline): RND in PURE-CURIOSITY mode — the matched control for configs/rndf_pilot.yaml.
+# created: 2026-07-04
+#
+# This is the "novelty on raw pixels" arm of the rnd-vs-rndf comparison. It runs under the SAME
+# pure-curiosity settings as the rndf pilot so the ONLY difference is where novelty is measured
+# (raw whitened observations here; the policy's learned feature φ in rndf).
+#
+# The pure-curiosity knobs (extrinsic_reward_scale=0.0, entropy_coef=0.02) come from the dedicated
+# `rnd_pc` variant (models/rnd/factory.build_learner_pure_curiosity) — the canonical RNDConfig in
+# src/models/rnd/config.py is NOT touched. Everything else (η=0.5, feature_dim=512, decay=0.99,
+# clip=5.0, lr=1e-4, epochs=4, num_minibatches=4, seed=0, steps, actors) already matches rndf.
+#
+#   python src/main.py --config configs/rnd_pilot.yaml --mode train > logs/rnd_pc_pilot_2026-07-04.log 2>&1
+#
+# Compare against the rndf pilot log: intrinsic_reward (alive vs collapse), entropy, ep_max_x.
+
+mode: train
+agent: rnd_pc          # RND with pure-curiosity knobs (canonical `rnd` config left untouched)
+n_episodes: 10     # unused in train mode (kept for the shared Config shape)
+
+# --- parallel collection ---
+n_actors: 8            # full 8 actors
+total_steps: 1000000   # PILOT: ~1M env-steps, matched to configs/rndf_pilot.yaml
+
+# --- checkpoints ---
+checkpoint_every: 500000                          # back up weights every N env-steps
+checkpoint_dir: checkpoints/rnd_pc_pilot_2026-07-04  # gitignored; date-stamped so nothing is overwritten
+
+seed: 0                # matched to rndf pilot
+revoke: []             # full preprocessing -> the agent sees (4, 84, 84)
+
+# Unused by RND/PPO (kept for the shared Config shape):
+buffer_capacity: 50000
+sync_every: 1000

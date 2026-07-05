@@ -1,0 +1,33 @@
+# First real training run — vectorized DQN on Super Mario Bros.
+#
+# Tuned for an Apple M1 Max (10 CPU cores: 8 performance + 2 efficiency, 64 GB RAM, MPS
+# GPU). N env worker processes step in lockstep on the CPU cores; a single shared Q-network
+# in the main process does one batched forward per step (acting) and trains on the GPU (MPS).
+# There's no weight broadcast — acting and learning share the same net. ~8M transitions ×
+# 4 frame-skip ≈ 32M emulator frames — a solid first training budget.
+#
+#   mario --config configs/dqn.yaml
+#
+# DQN learning hyperparameters (batch size, learning rate, warm-up, target sync) live in
+# src/models/dqn/config.py — batch_size is large (256) so the GPU does real work per step.
+
+mode: train        # collect + learn synchronously in one process
+agent: dqn         # the Q-network agent (random has nothing to learn)
+n_episodes: 10     # unused in train mode (kept for the shared Config shape)
+
+# --- vectorized collection (CPU env workers) ---
+n_actors: 8            # number of parallel env workers; each carries its own fixed ε
+total_steps: 8000000   # TOTAL env-step budget across all envs (~8M transitions)
+
+# --- replay buffer (RAM) ---
+buffer_capacity: 200000  # ~11 GB at (4,84,84) uint8 states; comfortable in 64 GB
+
+# --- backups ---
+sync_every: 1000          # vestigial (no weight broadcast now the net is shared); ignored by DQN
+checkpoint_every: 200000  # back up weights to disk every N env-steps
+checkpoint_dir: checkpoints  # gitignored; latest.pt always holds the freshest weights
+
+seed: 0                # base RNG seed; env i is seeded seed+i so each explores differently
+
+# Full observation preprocessing -> the agent sees (4, 84, 84). Leave empty for training.
+revoke: []

@@ -1,0 +1,38 @@
+# PILOT: kNN episodic novelty (NGU-style) over learned features φ, PURE CURIOSITY — ~1M steps.
+# created: 2026-07-04
+# The follow-up to the rndf collapse: does a COUNT-based memory signal avoid the distillation
+# saturation that killed rndf? Third arm of the matched pure-curiosity A/B (rnd_pc / rndf / knn).
+#
+# Curiosity knobs are in src/models/knn/config.py (extrinsic_reward_scale=0.0 -> pure curiosity,
+# entropy_coef=0.02, η=0.5 — matched to the rnd_pc/rndf pilots; k=10, memory_capacity=2000 per env,
+# NGU kernel constants). No trainable curiosity network — novelty is a distance query over a per-
+# episode memory of φ, so `distill_loss` is absent and `mem_size` (mean episodic-memory occupancy)
+# is logged instead.
+#
+# Watch in logs/knn_pilot_training.log:
+#   intrinsic_reward  -> STAYS ALIVE across the whole run (the hypothesis) vs rndf's crater to ~0
+#   mem_size          -> grows within episodes, drops at resets (memory is working)
+#   entropy / ep_max_x-> policy health / task progress
+#
+#   python src/main.py --config configs/knn_pilot.yaml --mode train > logs/knn_pilot_2026-07-04.log 2>&1
+#
+# Compare against logs/rnd_pc_pilot_2026-07-04.log and logs/rndf_pilot_2026-07-04.log.
+
+mode: train
+agent: knn
+n_episodes: 10     # unused in train mode (kept for the shared Config shape)
+
+# --- parallel collection ---
+n_actors: 8            # matched to the other pilots
+total_steps: 1000000   # PILOT: ~1M env-steps, matched to the rnd_pc/rndf pilots
+
+# --- checkpoints ---
+checkpoint_every: 500000                         # back up weights every N env-steps
+checkpoint_dir: checkpoints/knn_pilot_2026-07-04  # gitignored; date-stamped so nothing is overwritten
+
+seed: 0                # matched to the other pilots
+revoke: []             # full preprocessing -> the agent sees (4, 84, 84)
+
+# Unused by KNN/PPO (kept for the shared Config shape):
+buffer_capacity: 50000
+sync_every: 1000

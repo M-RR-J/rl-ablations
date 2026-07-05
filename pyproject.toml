@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rl-ablations"
+version = "0.1.0"
+description = "Reproductions of DQN, PPO, ICM, RND, and kNN episodic novelty on Super Mario Bros, built on the rl-factory engine."
+requires-python = ">=3.12"
+# rl-factory supplies the engine; everything else here is the Mario env stack (pinned to a
+# known-working combo — see the pin notes carried over from rl-training).
+dependencies = [
+    "rl-factory",
+    "gym==0.25.2",
+    "gym-super-mario-bros==7.4.0",
+    "nes-py==8.2.1",
+    "numpy==1.26.4",
+    "opencv-python-headless==4.10.0.84",
+    "pyyaml==6.0.3",
+    "torch==2.2.2",
+]
+
+# `mario` console command -> rl_ablations.cli:main. Run `mario --agent dqn --mode train`.
+[project.scripts]
+mario = "rl_ablations.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["rl_ablations*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore::UserWarning",
+]

@@ -1,0 +1,18 @@
+# A run is fully described by this file. Copy it to make new experiments.
+mode: evaluate     # what to do this run: "evaluate" | "play" | "train"
+agent: random      # which agent to use: "random" | "dqn" | "ppo" | "icm" (curiosity)
+n_episodes: 10     # number of episodes to run (evaluate mode)
+total_steps: 50000     # training steps per actor (train mode)
+n_actors: 1            # number of parallel collection actors (train mode)
+buffer_capacity: 50000 # replay buffer size (train mode)
+sync_every: 1000       # broadcast learner weights to actors every N learner steps (train)
+checkpoint_every: 10000  # back up learner weights to disk every N learner steps (train)
+checkpoint_dir: checkpoints  # where weight backups are written (train)
+seed: 0                # RNG seed — makes runs reproducible
+
+# Preprocessing wrappers to skip. Empty (the default) keeps the full pipeline:
+# the agent sees (4, 84, 84) and each action repeats for 4 frames (skip). To disable
+# any, list them here, e.g. `revoke: [skip, gray, resize, framestack]` for the raw
+# (240, 256, 3) RGB frame at full frame rate. Valid names: skip, gray, resize,
+# framestack. (Human play via `mode: play` always skips all of them.)
+revoke: []

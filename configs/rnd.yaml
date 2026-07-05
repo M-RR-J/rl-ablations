@@ -1,0 +1,34 @@
+# Curiosity-driven exploration on Super Mario Bros — RND (Burda et al. 2019).
+#
+# Same machinery as PPO/ICM (synchronous vectorized envs -> batched actor-critic -> clipped
+# update), but the intrinsic reward is a Random Network Distillation *novelty* bonus: the error of
+# a trained predictor against a frozen random target on each arrived (whitened) observation. Unlike
+# ICM's forward-prediction bonus, it doesn't saturate on Mario's redundant frames. By default this
+# is *curiosity-as-bonus* (RNDConfig.extrinsic_reward_scale = 0.1): the game reward drives rightward
+# progress and the RND novelty helps exploration — aimed at finishing 1-1. Set extrinsic_reward_scale
+# = 0 for pure curiosity (no game reward; ~36% of the level, per the paper). Curiosity knobs (η,
+# entropy_coef, EMA decay, obs clip, extrinsic_reward_scale) live in src/models/rnd/config.py.
+#
+#   mario --config configs/rnd.yaml                    # train (RND, curiosity-as-bonus)
+#   mario --config configs/rnd.yaml --mode evaluate --render   # watch it (plain PPO policy)
+#
+# Note: the RND nets are training-only — evaluation and checkpoints use the PPO policy alone.
+
+mode: train
+agent: rnd
+n_episodes: 10     # unused in train mode (kept for the shared Config shape)
+
+# --- parallel collection ---
+n_actors: 8            # number of parallel (vectorized) envs
+total_steps: 15000000  # TOTAL env-steps (~60M frames at frame-skip 4)
+
+# --- checkpoints ---
+checkpoint_every: 500000        # back up weights every N env-steps
+checkpoint_dir: checkpoints/rnd   # gitignored; latest.pt holds the freshest PPO-policy weights
+
+seed: 0
+revoke: []             # full preprocessing -> the agent sees (4, 84, 84)
+
+# Unused by RND/PPO (kept for the shared Config shape):
+buffer_capacity: 50000
+sync_every: 1000

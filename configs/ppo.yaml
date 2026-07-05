@@ -1,0 +1,28 @@
+# PPO training on Super Mario Bros — synchronous vectorized parallel envs.
+#
+# The well-trodden "PPO beats SMB" setup: N parallel envs (CPU) feed one batched actor-critic
+# forward per step (GPU), collect a fixed-length rollout, then PPO updates it (clipped
+# surrogate, K epochs of minibatch SGD) before the next rollout. PPO hyperparameters
+# (rollout length, clip, epochs, GAE, coefs) live in src/models/ppo/config.py.
+#
+#   mario --config configs/ppo.yaml                    # train
+#   mario --config configs/ppo.yaml --mode evaluate --render   # watch the trained policy
+
+mode: train
+agent: ppo
+n_episodes: 10     # unused in train mode (kept for the shared Config shape)
+
+# --- parallel collection ---
+n_actors: 8            # number of parallel (vectorized) envs
+total_steps: 15000000  # TOTAL env-steps (~60M frames at frame-skip 4); ~9h at ~470 steps/s
+
+# --- checkpoints ---
+checkpoint_every: 500000      # back up weights every N env-steps
+checkpoint_dir: checkpoints/ppo   # gitignored; latest.pt holds the freshest weights
+
+seed: 0
+revoke: []             # full preprocessing -> the agent sees (4, 84, 84)
+
+# Unused by PPO (kept for the shared Config shape):
+buffer_capacity: 50000
+sync_every: 1000
